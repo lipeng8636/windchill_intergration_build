@@ -6,7 +6,7 @@
 
 **Status:** ready-for-agent
 
-- [ ] 能登录主节点并打开一条已有数据
+- [x] 能登录主节点并打开一条已有数据
 - [x] 记下现在的计算机名、数据库位置、文件仓库路径、目录地址，以及它现在是不是单节点
 - [x] 没有修改主节点上的配置
 
@@ -22,4 +22,4 @@
 - 目录是 `ldap://plmdev.gongniu.cn:389`，基项 `cn=configuration,cn=Windchill_11.0,o=ptc`。适配器是 `cn.gongniu.Ldap` 和 `cn.gongniu.EnterpriseLdap`。PTC Windchill Directory Server 在运行。
 - 现在是单节点。`wt.db.dbCluster=false`，没有 `wt.cache.master.slaveHosts`，也没有 `wt.cache.master.hostname`。
 - 从 `windchill11` 读到一条已有零件：编号 `12200148`，名称 `总装图`，版本 `A.1`。
-- `/Windchill/app/` 对这个 Windows 账号返回 401。页面登录还要用 Windchill 自己的账号，所以第一条还没勾。
+- 用 Windchill 账号 `wcadmin` 打开 `http://plmdev.gongniu.cn/Windchill/app/#ptc1/tcomp/infoPage?oid=OR:wt.part.WTPart:2598457`，页面返回 `12200148, 总装图, A.1 (Design)`。
