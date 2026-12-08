@@ -280,7 +280,50 @@ set OPENDS_JAVA_ARGS=%OPENDJ_JAVA_ARGS%
 
 ### 2.9 负载均衡配置
 
-物理机 Nginx 里已经有 `plmuat.gongniu.cn` 和两个上游地址。克隆机还不能按自己的节点名 ping 通之前，不要把入口切到 Nginx。手册这一节的 F5 不做。
+手册这一节交给 F5。实验室不做 F5，入口改在物理机的 Nginx 上。程序在 `C:\nginx\nginx-1.31.10`，配置文件是 `conf\nginx.conf`。物理机 hosts 写 `127.0.0.1 plmuat.gongniu.cn`，浏览器才会进这台 Nginx。
+
+`http` 里和 Windchill 有关的是这一段。上游是两台虚拟机的 80 端口，`ip_hash` 让同一客户端固定到同一节点。`192.168.64.128` 是主节点，`192.168.64.129` 是克隆节点；地址以两台机器当时的 `ipconfig` 为准。
+
+```nginx
+upstream windchill_nodes {
+    ip_hash;
+    server 192.168.64.128:80 max_fails=3 fail_timeout=30s;
+    server 192.168.64.129:80 max_fails=3 fail_timeout=30s;
+}
+
+server {
+    listen       80;
+    server_name  plmuat.gongniu.cn;
+
+    location = /ready {
+        default_type text/plain;
+        return 200 "plmuat entry ok\n";
+    }
+
+    client_max_body_size 2048m;
+    proxy_connect_timeout 60s;
+    proxy_send_timeout 600s;
+    proxy_read_timeout 600s;
+
+    location / {
+        proxy_pass http://windchill_nodes;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection "";
+        proxy_redirect http://192.168.64.128/ http://plmuat.gongniu.cn/;
+        proxy_redirect http://192.168.64.129/ http://plmuat.gongniu.cn/;
+        proxy_redirect http://plm1.gongniu.cn/ http://plmuat.gongniu.cn/;
+        proxy_redirect http://plm2.gongniu.cn/ http://plmuat.gongniu.cn/;
+    }
+}
+```
+
+改完后在 `C:\nginx\nginx-1.31.10` 执行 `nginx -t`，通过再 `nginx -s reload`。先打开 `http://plmuat.gongniu.cn/ready`，正文应是 `plmuat entry ok`。这一句不转发到 Windchill，只说明 Nginx 和访问名已经接上。
+
+克隆机还不能按 `plm2.gongniu.cn` ping 通之前，不要把日常入口切到这里。单节点验证仍直接打开主节点上的 `http://plmuat.gongniu.cn/Windchill`，那时访问名在虚拟机 hosts 里是 `127.0.0.1`。
 
 ## 3 验证高可用集群 Windchill 系统
 
